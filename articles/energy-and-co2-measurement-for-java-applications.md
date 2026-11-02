@@ -17,6 +17,8 @@ The OpenTelemetry Java Agent Extension (OTJAE) [7] is an open-source extension f
 | Disk I/O (read + write) | bytes | Linux (kernel >= 3.14; opt-in) |
 | Network I/O (read + write) | bytes | Linux (kernel >= 3.14; opt-in) |
 
+*Table 1: Resource demand OTJAE captures for each transaction*
+
 These signals feed an energy model that turns resource demand into hardware power, power into energy, and energy into CO2eq. The model works at two levels: the process as a whole and each transaction, so you can see which endpoints emit the most. The pre-built dashboards show the per-transaction view. The model follows the Cloud Carbon Footprint (CCF) methodology [9] and covers AWS, Azure, and GCP instances as well as on-premises hardware.
 
 ## How the numbers are calculated
@@ -41,6 +43,8 @@ OTJAE offers two integration options:
 | Quarkus | Yes | Preferred (requires GitHub Packages auth) |
 | Jakarta EE | Yes | Preferred (requires GitHub Packages auth) |
 | Plain JVM | Yes, and the only option | Not applicable |
+
+*Table 2: Integration options by application framework*
 
 Option A loads OTJAE via a JVM flag and works wherever you control startup parameters. Option B uses CDI bean auto-discovery. It is cleaner for Quarkus and Jakarta EE but requires a one-time GitHub Packages authentication step.
 
