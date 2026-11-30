@@ -31,28 +31,28 @@ Leistung mal Zeit ergibt Energie. Das Modell rechnet diese Energie mit dem Emiss
 
 Für Cloud-Deployments sind all diese Werte aus dem CCF-Datensatz vorbelegt: Leerlauf- und Maximalleistung des Prozessors, Leistung des Arbeitsspeichers, PUE (Power Usage Effectiveness, das Verhältnis der Gesamtleistung des Rechenzentrums zur Leistung der IT-Geräte), graue Emissionen und die Emissionsfaktoren der regionalen Stromnetze.
 
-## Die eigene Anwendung instrumentieren
+## Instrumentierung der Anwendung
 
-### Die passende Variante wählen
+### Auswahl einer Integrationsoption
 
-OTJAE lässt sich auf zwei Arten einbinden:
+OTJAE lässt sich auf zwei Arten integrieren:
 
-| | Java-Agent (Variante A) | CDI-Bibliothek (Variante B) |
+| | Java-Agent (Option A) | CDI-Bibliothek (Option B) |
 |---|---|---|
 | Spring Boot | Ja, und die einzige Möglichkeit | Nicht anwendbar |
-| Quarkus | Ja (JVM-Modus) | Bevorzugt (Anmeldung bei GitHub Packages nötig) |
-| Jakarta EE | Ja | Bevorzugt (Anmeldung bei GitHub Packages nötig) |
+| Quarkus | Ja (JVM-Modus) | Bevorzugt (erfordert GitHub-Packages-Authentifizierung) |
+| Jakarta EE | Ja | Bevorzugt (erfordert GitHub-Packages-Authentifizierung) |
 | Reine JVM | Ja, und die einzige Möglichkeit | Nicht anwendbar |
 
-*Tabelle 2: Varianten der Einbindung je Framework*
+*Tabelle 2: Optionen der Einbindung je Framework*
 
-Variante A lädt OTJAE über ein JVM-Flag. Sie funktioniert überall, wo Sie die Startparameter selbst festlegen. Variante B nutzt die automatische Erkennung von CDI-Beans. Für Quarkus und Jakarta EE ist sie sauberer, verlangt aber eine einmalige Anmeldung bei GitHub Packages.
+Option A lädt OTJAE über ein JVM-Flag. Sie funktioniert überall, wo Sie die Startparameter selbst festlegen. Option B nutzt die automatische Erkennung von CDI-Beans. Für Quarkus und Jakarta EE ist sie sauberer, verlangt aber eine einmalige Anmeldung bei GitHub Packages.
 
-Für beide Varianten brauchen Sie ein Backend. OTJAE sendet normale OpenTelemetry-Signale, daher funktioniert jedes kompatible Backend. Falls Sie keines haben: Das Repository [7] enthält einen Docker-Compose-Stack mit Prometheus, Grafana und einem OpenTelemetry Collector. Den Startbefehl finden Sie im Abschnitt *So sieht es in der Praxis aus*.
+Für beide Optionen brauchen Sie ein Backend. OTJAE sendet normale OpenTelemetry-Signale, daher funktioniert jedes kompatible Backend. Falls Sie keines haben: Das Repository [7] enthält einen Docker-Compose-Stack mit Prometheus, Grafana und einem OpenTelemetry Collector.
 
-### Variante A: JVM-Flags (Spring Boot, reine JVM)
+### Option A: JVM-Flags (Spring Boot, reine JVM)
 
-#### Schritt 1: Die JARs herunterladen
+#### Schritt 1: JARs herunterladen
 
 ```bash
 # OpenTelemetry Java Agent
@@ -64,7 +64,7 @@ curl -L -o io.retit.opentelemetry.javaagent.extension.jar \
   https://github.com/RETIT/opentelemetry-javaagent-extension/releases/latest/download/io.retit.opentelemetry.javaagent.extension.jar
 ```
 
-#### Schritt 2: Die Anwendung mit dem Agenten starten
+#### Schritt 2: Anwendung mit dem Agenten starten
 
 ```bash
 java \
@@ -97,13 +97,13 @@ Für GCP oder Azure ersetzen Sie `aws` durch `gcp` oder `azure` und passen Regio
 
 Für On-Premises sind die grauen Emissionen standardmäßig null. Solange Sie keinen Wert setzen, fehlt das CO2 aus der Herstellung in Ihren Zahlen. Werte dafür bekommen Sie von Ihrem Hersteller oder von Boavizta [14].
 
-### Variante B: Java-Abhängigkeit (Quarkus und andere CDI-Frameworks)
+### Option B: Java dependency (Quarkus und andere CDI-Frameworks)
 
-Auf einem Framework mit CDI wie Quarkus brauchen Sie mit dem aktuellen Release [7] keine JVM-Flags. Sie fügen eine Abhängigkeit hinzu, und die automatische Bean-Erkennung von CDI bindet den Span-Prozessor ein.
+Auf einem Framework mit CDI wie Quarkus brauchen Sie mit dem aktuellen Release [7] keine JVM-Flags. Sie fügen eine Dependency hinzu, und die automatische Bean-Erkennung von CDI bindet den Span-Prozessor ein.
 
 Die CDI-Bibliothek wird derzeit über GitHub Packages verteilt, nicht über Maven Central. `mvn compile` funktioniert deshalb nicht ohne Weiteres. Sie brauchen ein GitHub Personal Access Token (PAT) und einen einmaligen Eintrag in `~/.m2/settings.xml`. Gradle-Projekte brauchen das entsprechende GitHub-Packages-Repository samt Zugangsdaten.
 
-#### Schritt 1: Bei GitHub Packages anmelden
+#### Schritt 1: Bei GitHub Packages authentifizieren
 
 GitHub Packages verlangt ein PAT mit dem Scope `read:packages`, auch für öffentliche Repositories. Tragen Sie Ihre Zugangsdaten in `~/.m2/settings.xml` ein:
 
@@ -133,7 +133,7 @@ Danach tragen Sie das Repository in Ihre `pom.xml` ein:
 </repositories>
 ```
 
-#### Schritt 2: Die Abhängigkeit hinzufügen
+#### Schritt 2: Fügen Sie die Dependency hinzu
 
 ```xml
 <dependency>
@@ -214,7 +214,7 @@ done
 
 Jeder Endpunkt hat jetzt ein eigenes SCI-Panel. Es zeigt, wie viel g CO2eq alle Anfragen an diesen Endpunkt pro Minute verursachen. Teilen Sie den Wert durch die Zahl der Anfragen pro Minute, dann erhalten Sie den SCI-Wert pro Anfrage. Im Beispielverzeichnis [15] liegen außerdem ein Quarkus-REST-Dienst mit eigenem Dashboard und Beispiele mit reinem JDK für JDK 21 und JDK 8.
 
-## Die Metriken lesen
+## Auswertung der Kennzahlen
 
 OTJAE veröffentlicht den Ressourcenbedarf jeder Transaktion als vier Counter: `io.retit.resource.demand.cpu.ms`, `.memory.bytes`, `.storage.bytes` und `.network.bytes`. Sie tragen die Attribute des Spans, etwa die HTTP-Route. So können Sie den Bedarf pro Endpunkt abfragen. Die CPU-Zeit des ganzen Prozesses erscheint getrennt als `io.retit.emissions.java.process.cpu.time`. In Prometheus heißt der erste Counter `io_retit_resource_demand_cpu_ms_milliseconds_total`. In PromQL macht `rate()` aus den aufsummierten Countern einen Wert pro Sekunde. Die vollständigen Metriknamen stehen in der README [7].
 
@@ -230,7 +230,7 @@ Die Abweichung bei niedriger Last ist zu erwarten, denn die Leistung steigt nich
 
 OTJAE liest die Werte zum Ressourcenbedarf zweimal pro Span, am Anfang und am Ende. In der Validierungsstudie [10] hat OTJAE keinen nennenswerten Overhead verursacht. Auf drei Laststufen lag die CPU-Auslastung höchstens etwa 1,5 Prozentpunkte und die Leistungsaufnahme des Systems höchstens etwa 1 W neben der Messung ohne Instrumentierung.
 
-## Was Sie als Nächstes ausprobieren können
+## Was Sie als Nächstes ausprobieren sollten
 
 1. Einen Lasttest fahren. Das Beispiel enthält einen Testplan für Apache JMeter [16] unter `examples/spring-rest-service/src/test/resources/jmeter_testplan.jmx`. Starten Sie ihn und sehen Sie zu, wie sich die Dashboards in Echtzeit aktualisieren.
 
