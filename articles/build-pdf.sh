@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Renders the article Markdown to PDF with pandoc + xelatex.
 #
-# Usage: ./build-pdf.sh [article.md]
-# Default input: energy-and-co2-measurement-for-java-applications.md
-# Output: same basename with .pdf, next to the input.
+# Usage: ./build-pdf.sh [article.md ...]
+# Default input: energy-and-co2-measurement-for-java-applications.en.md and .de.md
+# Output: same basename with .pdf, next to each input.
+# The document language (hyphenation, "Figure"/"Abbildung") follows the
+# suffix: *.de.md -> German, everything else -> English.
 #
 # Requires: pandoc, xelatex (TeX Live / MacTeX with fvextra, xurl, float).
 
@@ -11,8 +13,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-input="${1:-energy-and-co2-measurement-for-java-applications.md}"
-output="${input%.md}.pdf"
+if [ "$#" -eq 0 ]; then
+  set -- energy-and-co2-measurement-for-java-applications.en.md \
+         energy-and-co2-measurement-for-java-applications.de.md
+fi
 
 header="$(mktemp -t article-header).tex"
 filter="$(mktemp -t article-filter).lua"
@@ -71,7 +75,15 @@ cat > "$header" <<'EOF'
 EOF
 
 # The first H1 becomes the document title, H2 sections become top-level sections.
+for input in "$@"; do
+output="${input%.md}.pdf"
+case "$input" in
+  *.de.md) lang=de-DE ;;
+  *)       lang=en-US ;;
+esac
+
 pandoc "$input" \
+  -V lang="$lang" \
   --from markdown \
   --pdf-engine=xelatex \
   --resource-path=. \
@@ -89,3 +101,4 @@ pandoc "$input" \
   -o "$output"
 
 echo "Wrote $output"
+done
